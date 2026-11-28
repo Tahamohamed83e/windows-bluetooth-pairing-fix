@@ -17,6 +17,16 @@
 
 ده بيخلي المصادقة (pairing handshake) تفشل مع أي جهاز. قبل كده كان المحول نفسه معطّل (Code 22) وكان فيه مفاتيح اقتران قديمة كمان.
 
+## أدلة من التشخيص (Evidence)
+
+صور معروضة من اللوجات الحقيقية اللي اتقرأت من جهاز الاختبار:
+
+![BTHUSB Event 16 before fix](screenshots/event16-before.png)
+
+![Service logon accounts after fix](screenshots/services-after.png)
+
+> ملفات المصدر والتفاصيل داخل [`screenshots/`](screenshots/README.md). لو عندك لقطة شاشة حقيقية من Event Viewer، أضفها هناك.
+
 ## الحل — شغّل بالترتيب (كلهم Run as administrator)
 
 1. **`enable-bluetooth-adapter.cmd`** — لو المحول معطّل (Code 22). بيفعّل أي Bluetooth adapter معطّل تلقائيا.
