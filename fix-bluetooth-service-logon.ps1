@@ -5,20 +5,40 @@ if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administra
     exit 1
 }
 
-foreach ($name in @('bthserv', 'BTAGService')) {
+$services = @('bthserv', 'BTAGService')
+
+# 1. Backup current values before touching the registry
+$backupDir = Join-Path $PSScriptRoot 'backups'
+New-Item -ItemType Directory -Force -Path $backupDir | Out-Null
+$stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
+$backupFile = Join-Path $backupDir "ObjectName-backup-$stamp.txt"
+
+$backupLines = @()
+foreach ($name in $services) {
+    $key = "HKLM:\SYSTEM\CurrentControlSet\Services\$name"
+    $old = (Get-ItemProperty -Path $key -Name 'ObjectName' -ErrorAction SilentlyContinue).ObjectName
+    if (-not $old) { $old = '(missing)' }
+    $backupLines += "$name=$old"
+}
+Set-Content -Path $backupFile -Value $backupLines -Encoding UTF8
+Write-Host ("Backup saved: {0}" -f $backupFile)
+
+# 2. Apply the fix
+foreach ($name in $services) {
     $key = "HKLM:\SYSTEM\CurrentControlSet\Services\$name"
     Set-ItemProperty -Path $key -Name 'ObjectName' -Value 'NT AUTHORITY\LocalService' -Type String
-    Write-Host ("{0} ObjectName = {1}" -f $name, (Get-ItemProperty $key).ObjectName)
     Stop-Service -Name $name -Force -ErrorAction SilentlyContinue
     Start-Service -Name $name -ErrorAction SilentlyContinue
 }
 
+# 3. Verify with a properly filtered query
 Write-Host ""
-Write-Host "Verification (registry):"
-foreach ($name in @('bthserv', 'BTAGService')) {
-    $key = "HKLM:\SYSTEM\CurrentControlSet\Services\$name"
-    Write-Host ("{0} -> {1} ({2})" -f $name, (Get-ItemProperty $key).ObjectName, (Get-Service $name).Status)
+Write-Host "Verification:"
+foreach ($name in $services) {
+    Get-CimInstance Win32_Service -Filter "Name='$name'" |
+        Select-Object Name, StartName, State | Format-Table -AutoSize | Out-Host
 }
-Write-Host ""
-Write-Host "Now RESTART the laptop fully, then pair the AirPods again."
+
+Write-Host "To undo, run rollback-bluetooth-service-logon.cmd"
+Write-Host "Now RESTART the laptop fully, then pair the device again."
 Read-Host "Press Enter to close"

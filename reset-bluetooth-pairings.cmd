@@ -8,9 +8,15 @@ if %errorlevel% neq 0 (
 
 echo ============================================================
 echo WARNING: This removes ALL Bluetooth pairings from this PC.
-echo You will need to pair every device again.
+echo Not just the broken device: phones, headphones, speakers...
+echo You will need to pair EVERY device again.
 echo ============================================================
-pause
+set /p CONFIRM=Type YES to continue: 
+if /I not "%CONFIRM%"=="YES" (
+  echo Cancelled.
+  pause
+  exit /b 1
+)
 
 echo Stopping Bluetooth service...
 net stop bthserv >nul 2>&1
