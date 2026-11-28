@@ -19,13 +19,23 @@
 
 ## أدلة من التشخيص (Evidence)
 
-صور معروضة من اللوجات الحقيقية اللي اتقرأت من جهاز الاختبار:
+### لقطات شاشة حقيقية من جهاز الاختبار
+
+**بعد الإصلاح — السماعة متصلة فعلاً:** إعدادات Windows → Bluetooth & devices فيه `Taha's AirPods` بحالة **Connected (mic, audio)**.
+
+![AirPods connected in Windows Settings](screenshots/airpods-connected-after.png)
+
+**جلسة التشخيص على OpenCode:** كانت بتقرأ الحدث `BTHUSB Event 16` وتقارن `LocalSystem` بـ `LocalService` لخدمات `bthserv` / `BTAGService` / `BthAvctpSvc`.
+
+![OpenCode diagnosis session](screenshots/opencode-diagnosis.png)
+
+### صور معروضة من اللوجات الحقيقية
 
 ![BTHUSB Event 16 before fix](screenshots/event16-before.png)
 
 ![Service logon accounts after fix](screenshots/services-after.png)
 
-> ملفات المصدر والتفاصيل داخل [`screenshots/`](screenshots/README.md). لو عندك لقطة شاشة حقيقية من Event Viewer، أضفها هناك.
+> ملفات المصدر والتفاصيل داخل [`screenshots/`](screenshots/README.md).
 
 ## الحل — شغّل بالترتيب (كلهم Run as administrator)
 
