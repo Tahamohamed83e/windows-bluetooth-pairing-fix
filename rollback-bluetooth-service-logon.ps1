@@ -22,10 +22,15 @@ foreach ($line in (Get-Content $latest.FullName)) {
         $value = $matches[2]
         $key = "HKLM:\SYSTEM\CurrentControlSet\Services\$name"
         if (Test-Path $key) {
-            Set-ItemProperty -Path $key -Name 'ObjectName' -Value $value -Type String
+            if ($value -eq '(missing)') {
+                Remove-ItemProperty -Path $key -Name 'ObjectName' -ErrorAction SilentlyContinue
+                Write-Host ("Restored {0} -> (property removed)" -f $name)
+            } else {
+                Set-ItemProperty -Path $key -Name 'ObjectName' -Value $value -Type String
+                Write-Host ("Restored {0} -> {1}" -f $name, $value)
+            }
             Stop-Service -Name $name -Force -ErrorAction SilentlyContinue
             Start-Service -Name $name -ErrorAction SilentlyContinue
-            Write-Host ("Restored {0} -> {1}" -f $name, $value)
         }
     }
 }

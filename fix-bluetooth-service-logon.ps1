@@ -20,7 +20,12 @@ foreach ($name in $services) {
     if (-not $old) { $old = '(missing)' }
     $backupLines += "$name=$old"
 }
-Set-Content -Path $backupFile -Value $backupLines -Encoding UTF8
+Set-Content -Path $backupFile -Value $backupLines -Encoding UTF8 -ErrorAction Stop
+if (-not (Test-Path $backupFile)) {
+    Write-Host "ERROR: backup could not be created. The fix was NOT applied." -ForegroundColor Red
+    Read-Host "Press Enter to close"
+    exit 1
+}
 Write-Host ("Backup saved: {0}" -f $backupFile)
 
 # 2. Apply the fix

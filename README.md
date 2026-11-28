@@ -41,8 +41,8 @@
 
 1. **`enable-bluetooth-adapter.cmd`** — لو المحول معطّل (Code 22). بيفعّل أي Bluetooth adapter معطّل تلقائيا.
 2. **`reset-bluetooth-pairings.cmd`** — اختياري، لو فيه مفاتيح قديمة.
-   ⚠️ **خطر:** السكربت ده بيمسح **كل** بيانات اقتران البلوتوث على الكمبيوتر — مش الجهاز اللي عندك بس. هتحتاج تعمل Pair لكل الأجهزة من جديد. بيطلب كتابة `YES` قبل ما يكمل.
-3. **`fix-bluetooth-service-logon.cmd`** — الحل الأساسي: بياخد **Backup** لقيم `ObjectName` القديمة في مجلد `backups/`، وبعدين بيضبط الحسابين على `NT AUTHORITY\LocalService` ويعمل restart للخدمات.
+   ⚠️ **خطر:** السكربت ده بيمسح **كل** بيانات اقتران البلوتوث على الكمبيوتر — مش الجهاز اللي عندك بس. هتحتاج تعمل Pair لكل الأجهزة من جديد. بيطلب كتابة `YES` قبل ما يكمل، **ويصدّر مفاتيح `Keys` و`Devices` كملفات `.reg` في `backups/` قبل الحذف**. الأخطاء كلها ظاهرة — مفيش `>nul 2>&1` يخبيها، ومفيش استخدام لـ `takeown`/`icacls` على الريجستري (أدوات ملفات مش مفاتيح ريجستري).
+3. **`fix-bluetooth-service-logon.cmd`** — الحل الأساسي: بياخد **Backup** لقيم `ObjectName` القديمة في مجلد `backups/`، وبعدين بيضبط الحسابين على `NT AUTHORITY\LocalService` ويعمل restart للخدمات. الـ `.cmd` بيتأكد إن ملف الـ `.ps1` موجود قبل ما يشغّله.
 4. **Restart كامل للكمبيوتر**، وبعدين اقترن السماعة. اطفئ البلوتوث من الموبايل وقت الاقتران، وخلّي السماعة في وضع Pairing.
 
 ## تحقق سريع
@@ -69,13 +69,14 @@ BTAGService NT AUTHORITY\LocalService Running
 
 ## التراجع (Rollback)
 
-لو حبيت ترجّع القيم القديمة:
+فيه نوعين من التراجع، وكلهم بيشتغلوا من `backups/`:
 
-```bash
-rollback-bluetooth-service-logon.cmd
-```
+| اللي تحب ترجّعه | الأمر | بيرجّع إيه |
+|---|---|---|
+| حسابات الخدمات | `rollback-bluetooth-service-logon.cmd` | أحدث `ObjectName-backup-*.txt` → `bthserv` و`BTAGService` |
+| مفاتيح الاقتران | `restore-bluetooth-pairings.cmd` | أحدث مجموعة `pairings-*.reg` (المفاتيح + الأجهزة مع بعض) |
 
-السكربت بيقرأ أحدث ملف في `backups/` ويرجّع `ObjectName` لكل خدمة، ويعمل restart للخدمات.
+السكربتات بيعرضوا كل الأخطاء، ولو مفيش Backup بيقولوا لك بدل ما يفشلوا في صمت.
 
 ## معلومات الاختبار (Testing Information)
 
@@ -102,8 +103,8 @@ rollback-bluetooth-service-logon.cmd
 If Windows finds a Bluetooth device but pairing always fails with **BTHUSB Event 16**, check the logon account of `bthserv` and `BTAGService`. They must run as **LocalService**, not LocalSystem.
 
 1. Run `enable-bluetooth-adapter.cmd` as admin (fixes Code 22).
-2. Optionally run `reset-bluetooth-pairings.cmd` as admin. ⚠️ This clears **all** pairings, not just the broken device.
-3. Run `fix-bluetooth-service-logon.cmd` as admin. It backs up the old registry values first, then applies the fix.
+2. Optionally run `reset-bluetooth-pairings.cmd` as admin. ⚠️ This clears **all** pairings, not just the broken device. It exports both registry keys to `backups/*.reg` first, shows every error, and does **not** use `takeown`/`icacls` on the registry.
+3. Run `fix-bluetooth-service-logon.cmd` as admin. It backs up the old `ObjectName` values first, then applies the fix.
 4. Full reboot, then pair with the phone's Bluetooth off.
 
 Verify with:
@@ -113,7 +114,7 @@ Get-CimInstance Win32_Service -Filter "Name='bthserv'" | Select-Object Name,Star
 Get-CimInstance Win32_Service -Filter "Name='BTAGService'" | Select-Object Name,StartName,State
 ```
 
-Rollback with `rollback-bluetooth-service-logon.cmd` (restores the latest backup).
+Rollback service accounts with `rollback-bluetooth-service-logon.cmd`, or restore pairing keys with `restore-bluetooth-pairings.cmd` (both use the latest files in `backups/`).
 
 Tested on one machine only — see the table above for versions.
 
